@@ -8,7 +8,7 @@ import (
 // ── interface ─────────────────────────────────────────────────────────────────
 
 type Calculator interface {
-	// cst: CST 2 dígitos (regime normal, ex. "00", "20").
+	// cst: 2 dígitos ("20") ou 3 com a origem na frente ("020").
 	// bc: base pré-calculada pelo chamador; reducao: % de redução (0 se nenhuma).
 	// aliqCred: ignorado pelo icms puro (uso exclusivo do simples.Calculator).
 	Calcular(cst string, bc, aliq, reducao, aliqCred float64) models.ResultadoICMS
@@ -21,6 +21,9 @@ type Calc struct{}
 func New() *Calc { return &Calc{} }
 
 func (c *Calc) Calcular(cst string, bc, aliq, reducao, aliqCred float64) models.ResultadoICMS {
+	if len(cst) == 3 {
+		cst = cst[1:]
+	}
 	switch cst {
 	case "00", "10": // tributado integralmente (10 = tributado + ST, ICMS próprio idêntico ao 00)
 		v := arred.Arred(bc * aliq / 100)
