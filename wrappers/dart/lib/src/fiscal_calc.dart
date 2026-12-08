@@ -35,6 +35,7 @@ class FiscalCalc {
   late final _JsonInOutDart _calcularItem;
   late final _JsonInOutDart _calcularNota;
   late final _JsonInOutDart _validarNota;
+  late final _JsonInOutDart _validarEvento;
 
   FiscalCalc._(this._lib) {
     _versao       = _lib.lookupFunction<_VersaoNative,   _VersaoDart>('FiscalVersao');
@@ -43,6 +44,7 @@ class FiscalCalc {
     _calcularItem = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalCalcularItem');
     _calcularNota = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalCalcularNota');
     _validarNota  = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalValidarNota');
+    _validarEvento = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalValidarEvento');
   }
 
   factory FiscalCalc.open(String path) => FiscalCalc._(DynamicLibrary.open(path));
@@ -76,6 +78,9 @@ class FiscalCalc {
 
   /// Antecipa rejeições da SEFAZ. Chaves = tags do XML; `dados` é a lista de rejeições.
   RespostaFiscal validarNota(Map<String, dynamic> nota) => _callJson(_validarNota, nota);
+
+  /// `dados` traz o Autorizador (AN ou SVRS) e as Rejeicoes do evento.
+  RespostaFiscal validarEvento(Map<String, dynamic> evento) => _callJson(_validarEvento, evento);
 
   RespostaFiscal _callJson(_JsonInOutDart fn, Map<String, dynamic> input) {
     return withCString(jsonEncode(input), (ptr) {

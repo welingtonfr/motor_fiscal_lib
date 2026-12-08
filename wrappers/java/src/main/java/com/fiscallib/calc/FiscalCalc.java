@@ -19,6 +19,7 @@ public final class FiscalCalc {
         Pointer FiscalCalcularItem(String json);
         Pointer FiscalCalcularNota(String json);
         Pointer FiscalValidarNota(String json);
+        Pointer FiscalValidarEvento(String json);
     }
 
     private final Lib lib;
@@ -56,6 +57,11 @@ public final class FiscalCalc {
     /** Entrada com os nomes das tags do XML; "dados" traz a lista de rejeições. */
     public String validarNota(String jsonNota) {
         return take(lib.FiscalValidarNota(jsonNota));
+    }
+
+    /** "dados" traz o autorizador (AN ou SVRS) e as rejeições do evento. */
+    public String validarEvento(String jsonEvento) {
+        return take(lib.FiscalValidarEvento(jsonEvento));
     }
 
     private String take(Pointer p) {

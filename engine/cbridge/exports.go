@@ -116,4 +116,17 @@ func FiscalValidarNota(jsonNota *C.char) *C.char {
 	return jsonOK(rejeicoes)
 }
 
+//export FiscalValidarEvento
+func FiscalValidarEvento(jsonEvento *C.char) *C.char {
+	var evento validacao.Evento
+	if err := json.Unmarshal([]byte(C.GoString(jsonEvento)), &evento); err != nil {
+		return jsonErr(9001, "entrada inválida: "+err.Error())
+	}
+	resultado, err := validacao.ValidarEvento(evento)
+	if err != nil {
+		return jsonErr(9001, "entrada inválida: "+err.Error())
+	}
+	return jsonOK(resultado)
+}
+
 func main() {}
