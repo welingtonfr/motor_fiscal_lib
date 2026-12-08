@@ -8,7 +8,7 @@ Infraestrutura fiscal brasileira para reaproveitar em várias linguagens:
 A ideia é não duplicar lógica fiscal: quando uma regra muda, ela é atualizada em um lugar só.
 
 > [!WARNING]
-> **Projeto em validação (versão 0.1.0).** Há funcionalidades incompletas ou ausentes, e a interface pode mudar. Não use em produção sem conferir os resultados com a sua contabilidade. Veja [o que está pronto e o que falta](#situação-atual).
+> **Projeto em validação (versão 0.2.0).** Há funcionalidades incompletas ou ausentes, e a interface pode mudar. Não use em produção sem conferir os resultados com a sua contabilidade. Veja [o que está pronto e o que falta](#situação-atual).
 >
 > **PRs e todo tipo de contribuição são muito bem-vindos.** Veja [como contribuir](#como-contribuir).
 
@@ -31,16 +31,17 @@ O motor **não**:
 | PIS / COFINS | Cálculo por alíquota nos CSTs `01`, `02`, `03`, `49` e `99` | PIS/COFINS-ST. Os demais CSTs retornam zero |
 | IPI | CSTs `50` e `99` | Demais CSTs retornam zero. O IPI não entra na base do ICMS-ST. Sem código de enquadramento |
 | Simples Nacional | Crédito de ICMS nos CSOSNs `101` e `201` | CSOSN `900` não calcula |
-| Reforma Tributária | CBS, IBS (UF e município) e IS *ad valorem* | IS *ad rem* e tributação monofásica |
+| Reforma Tributária | CBS, IBS (UF e município), IS *ad valorem*, matriz do Simples Nacional (`gTribSN`), redução de base de bens de capital usados e valor líquido | IS *ad rem*, monofásica, diferimento, devolução de tributo e redução de alíquota |
 
 Outros pontos que você precisa saber:
 
-- **CST do ICMS tem 2 dígitos** (`"00"`, `"20"`), e o CSOSN tem 3 (`"101"`).
+- **CST do ICMS** aceita 2 dígitos (`"20"`) ou 3 com a origem (`"020"`); o CSOSN tem 3 (`"101"`).
+- **Informe o `CRT` em cada item** para a reforma. Sem ele o motor assume regime regular, e um MEI receberia IBS/CBS.
 - **CST ou CSOSN desconhecido não gera erro**: o resultado vem zerado. Valide os códigos no seu sistema.
 - **O regime é lido de cada item** (campo `Regime`). A configuração de `FiscalConfigurar` e os campos `Regime` e `UFEmitente` da nota ainda não influenciam o cálculo.
 - **O total da nota** é `produtos − desconto + ICMS-ST + IPI`. Frete, seguro e outras despesas não têm campos próprios.
-- **A cobertura de testes é baixa**: hoje há testes só para arredondamento e reforma tributária.
-- **Os wrappers e a integração com a ACBrLib também estão em validação**, e ainda não há projetos de exemplo.
+- **A cobertura de testes é parcial**: reforma, validações, eventos e arredondamento têm testes; ICMS-ST, DIFAL, PIS/COFINS, IPI e Simples (ICMS) ainda não.
+- **A integração com a ACBrLib está em validação**: só chamadas locais foram testadas. Assinatura, envio e cancelamento ainda não foram exercitados, e não há projetos de exemplo.
 
 ## Wrappers
 
@@ -85,7 +86,9 @@ scripts/build-engine.sh
 | `FiscalConfigurar` | JSON `{"UFEmitente", "Regime"}` | envelope JSON |
 | `FiscalCalcularItem` | JSON do item | envelope JSON |
 | `FiscalCalcularNota` | JSON da nota, com `Itens` | envelope JSON, com itens e totais |
-| `FiscalVersao` | nenhuma | texto simples (ex.: `0.1.0`) |
+| `FiscalValidarNota` | JSON com os nomes das tags do XML | envelope JSON, com a lista de rejeições |
+| `FiscalValidarEvento` | JSON do evento | envelope JSON, com autorizador e rejeições |
+| `FiscalVersao` | nenhuma | texto simples (ex.: `0.2.0`) |
 | `FiscalLiberarMemoria` | ponteiro retornado pela lib | nada |
 
 Toda string retornada pela biblioteca deve ser liberada com `FiscalLiberarMemoria`. Os wrappers já fazem isso.
@@ -136,6 +139,54 @@ Campos de controle:
 - DIFAL só é calculado quando `UFDestino` é informado, então envie esse campo apenas em operações em que o DIFAL se aplica.
 
 A lista completa de campos está em [`engine/pkg/models`](engine/pkg/models).
+
+### Simples Nacional na reforma (NT 2026.005)
+
+| `CRT` | `TpRegimeIBSCBS` | O que o motor devolve em `Reforma` |
+|---|---|---|
+| 1 ou 2 | `1` (regime regular) | IBS e CBS |
+| 1 | não informado | só `TribSN`, com IBS e CBS |
+| 2 | não informado | IBS, com CBS zerada, e `TribSN` só com CBS |
+| 3 | não informado ou `4` | IBS e CBS |
+| 3 | `2` | IBS, CBS e `TribSN` com os dois |
+| 3 | `3` | IBS, CBS e `TribSN` só com CBS |
+| 4 (MEI) | não informado | nada de IBS e CBS |
+
+As alíquotas do `TribSN` vêm em `AliqIBSSN` e `AliqCBSSN`. `GrupoIBSCBS: false` indica que o grupo `gIBSCBS` não deve ir no XML, e `TribSN` ausente (`null`) indica o mesmo para `gTribSN`. Com `CSTIBSCBS` `620` (monofásica), o motor não devolve nenhum dos dois.
+
+Em devolução ou retorno por recusa, envie o mesmo `CRT`, regime e alíquotas da nota original.
+
+### Validação antes do envio
+
+`FiscalValidarNota` antecipa parte das rejeições da SEFAZ. Os campos usam os nomes das tags do XML; `dhEmi` e `tpAmb` são obrigatórios, porque definem quais regras estão em vigor.
+
+```json
+{ "mod": 55, "finNFe": 6, "tpNFDebito": "03", "dhEmi": "2026-12-15", "tpAmb": 1 }
+```
+
+```json
+{ "sucesso": true, "dados": [ { "Regra": "B25.1-30", "Codigo": 1289, "NItem": 0, "Msg": "Tipo de nota de débito bloqueado" } ] }
+```
+
+Uma lista vazia **não garante a autorização**: só as regras abaixo são verificadas. Regras marcadas pela SEFAZ como "implementação futura" ficam desligadas, a menos que você envie `"regrasFuturas": true`.
+
+| Nota Técnica | Regras |
+|---|---|
+| 2025.002 v1.60 | B25.1-30, I07-10/20/30, UB12-05, UB16a-10/20/30, UB16b-10, UB16c-10, W60-10 |
+| 2026.005 | W59h-10/20, W59i-10, W59j-10 |
+| 2026.006 | YC03-10, YC04-20, YC06-10 |
+| 2026.008 | B25-80, I11c-10/20, NB01-10/20/30, W01a-10/20 |
+
+Os campos de entrada estão em [`engine/pkg/validacao`](engine/pkg/validacao).
+
+`FiscalValidarEvento` informa onde o evento é autorizado (`AN` ou `SVRS`) e verifica o cronograma e o cancelamento (NT 2026.011):
+
+```json
+{ "tpEvento": "211122", "mod": 55, "dhEvento": "2027-01-18", "tpAmb": 1 }
+```
+
+> [!IMPORTANT]
+> O motor calcula e valida, mas **os campos novos só vão para o XML se a ACBrLib e os XSD que você usa os suportarem**. Na versão testada (1.5.0.498), parte dos campos da NT 2025.002 v1.60 e da NT 2026.005 e os eventos novos da NT 2026.011 não estão disponíveis.
 
 ### Dart / Flutter
 
@@ -188,7 +239,7 @@ String resposta = calc.calcularItem("""
 
 ### Go
 
-O wrapper Go usa o motor direto, sem biblioteca compartilhada. Os módulos ainda não podem ser baixados com `go get`, então aponte para o clone local no seu `go.mod`:
+O wrapper Go usa o motor direto, sem biblioteca compartilhada. As tags `v0.1.0` publicadas são anteriores às mudanças descritas aqui (e o wrapper da ACBrLib nelas não funciona), então aponte para o clone local no seu `go.mod`. Para validar, importe `engine/pkg/validacao` direto.
 
 ```
 require (
@@ -227,7 +278,29 @@ A [ACBrLib](https://www.projetoacbr.com.br/) **não é distribuída neste reposi
 - os schemas XSD e o arquivo `ACBrNFeServicos.ini`;
 - a configuração `.ini` com o seu certificado, ambiente e UF.
 
-Os wrappers recebem o caminho da biblioteca na abertura. Faça seus testes no **ambiente de homologação** da SEFAZ.
+Os wrappers exigem a versão **multi-thread (MT)** da ACBrLibNFe. Eles recebem o caminho da biblioteca na abertura, e `inicializar` deve ser chamado antes de qualquer outro método. Faça seus testes no **ambiente de homologação** da SEFAZ.
+
+```dart
+final nfe = AcbrNFe.open('/caminho/libacbrnfe64.so')
+  ..inicializar('/caminho/acbr.ini');
+
+nfe.carregarIni('/caminho/nota.ini');
+nfe.assinar();
+nfe.validar();
+final xml = nfe.obterXml(); // guarde antes de enviar, para a contingência
+final retorno = nfe.enviar();
+
+nfe.close();
+```
+
+Carta de correção, vinculação de pagamento e demais eventos usam `carregarEventoIni` seguido de `enviarEvento`. Erros da biblioteca viram `AcbrException`.
+
+O wrapper Go tem um teste de integração, que só faz chamadas locais:
+
+```bash
+cd wrappers/go
+ACBR_LIB=/caminho/ACBrNFe64.dll go test ./acbr
+```
 
 ## Estrutura do repositório
 
