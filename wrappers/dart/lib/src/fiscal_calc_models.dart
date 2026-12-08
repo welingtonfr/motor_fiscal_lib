@@ -48,6 +48,23 @@ class ItemCalculo {
 
   final String regime; // "simples_nacional" | "lucro_presumido" | "lucro_real"
 
+  // NT 2026.005 (crt 0 = regime regular)
+  final int crt;
+  final int tpRegimeIBSCBS;
+  final String cstIBSCBS;
+  final double aliqIBSSN;
+  final double aliqCBSSN;
+
+  // NT 2025.002 v1.60: bens de capital usados
+  final int indBemMovelUsado;
+  final double valorLiqAquisicao;
+  final int anoAquisicao;
+  final double valorRedBCIBS;
+  final double valorRedBCCBS;
+
+  // NT 2026.008
+  final double valorUnitarioLiquido;
+
   const ItemCalculo({
     this.codigo = '',
     this.cfop = '',
@@ -81,6 +98,17 @@ class ItemCalculo {
     this.aliqIBSMun = 0,
     this.aliqIS = 0,
     this.regime = 'simples_nacional',
+    this.crt = 0,
+    this.tpRegimeIBSCBS = 0,
+    this.cstIBSCBS = '',
+    this.aliqIBSSN = 0,
+    this.aliqCBSSN = 0,
+    this.indBemMovelUsado = 0,
+    this.valorLiqAquisicao = 0,
+    this.anoAquisicao = 0,
+    this.valorRedBCIBS = 0,
+    this.valorRedBCCBS = 0,
+    this.valorUnitarioLiquido = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -115,6 +143,17 @@ class ItemCalculo {
         'AliqIBSUF': aliqIBSUF,
         'AliqIBSMun': aliqIBSMun,
         'AliqIS': aliqIS,
+        'CRT': crt,
+        'TpRegimeIBSCBS': tpRegimeIBSCBS,
+        'CSTIBSCBS': cstIBSCBS,
+        'AliqIBSSN': aliqIBSSN,
+        'AliqCBSSN': aliqCBSSN,
+        'IndBemMovelUsado': indBemMovelUsado,
+        'ValorLiqAquisicao': valorLiqAquisicao,
+        'AnoAquisicao': anoAquisicao,
+        'ValorRedBCIBS': valorRedBCIBS,
+        'ValorRedBCCBS': valorRedBCCBS,
+        'ValorUnitarioLiquido': valorUnitarioLiquido,
         'Regime': regime,
       };
 }

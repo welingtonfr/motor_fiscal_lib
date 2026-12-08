@@ -12,6 +12,7 @@ import (
 	reformapkg "github.com/welingtonfr/fiscal_lib/engine/pkg/reforma"
 	simplespkg "github.com/welingtonfr/fiscal_lib/engine/pkg/simples"
 	stpkg      "github.com/welingtonfr/fiscal_lib/engine/pkg/st"
+	"github.com/welingtonfr/fiscal_lib/engine/pkg/validacao"
 )
 
 var calc = calculator.New(
@@ -32,4 +33,9 @@ func CalcularItem(item models.ItemCalculo) models.ItemResultado {
 // CalcularNota calcula todos os itens e totaliza a nota.
 func CalcularNota(nota models.NotaCalculo) models.NotaResultado {
 	return calc.CalcularNota(nota)
+}
+
+// ValidarNota antecipa as rejeições da SEFAZ.
+func ValidarNota(nota validacao.Nota) ([]validacao.Rejeicao, error) {
+	return validacao.Validar(nota)
 }

@@ -1,6 +1,6 @@
 name: fiscal_lib
 description: Motor fiscal (Go) e wrapper ACBrLib via FFI. Embute libfiscal; a ACBrLib é fornecida pelo app.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:

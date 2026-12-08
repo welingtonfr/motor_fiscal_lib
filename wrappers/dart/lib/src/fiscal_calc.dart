@@ -34,6 +34,7 @@ class FiscalCalc {
   late final _JsonInOutDart _configurar;
   late final _JsonInOutDart _calcularItem;
   late final _JsonInOutDart _calcularNota;
+  late final _JsonInOutDart _validarNota;
 
   FiscalCalc._(this._lib) {
     _versao       = _lib.lookupFunction<_VersaoNative,   _VersaoDart>('FiscalVersao');
@@ -41,6 +42,7 @@ class FiscalCalc {
     _configurar   = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalConfigurar');
     _calcularItem = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalCalcularItem');
     _calcularNota = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalCalcularNota');
+    _validarNota  = _lib.lookupFunction<_JsonInOutNative, _JsonInOutDart>('FiscalValidarNota');
   }
 
   factory FiscalCalc.open(String path) => FiscalCalc._(DynamicLibrary.open(path));
@@ -71,6 +73,9 @@ class FiscalCalc {
   RespostaFiscal calcularNota(NotaCalculo nota) {
     return _callJson(_calcularNota, nota.toJson());
   }
+
+  /// Antecipa rejeições da SEFAZ. Chaves = tags do XML; `dados` é a lista de rejeições.
+  RespostaFiscal validarNota(Map<String, dynamic> nota) => _callJson(_validarNota, nota);
 
   RespostaFiscal _callJson(_JsonInOutDart fn, Map<String, dynamic> input) {
     return withCString(jsonEncode(input), (ptr) {

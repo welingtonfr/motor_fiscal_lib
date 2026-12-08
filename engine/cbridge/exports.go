@@ -19,9 +19,10 @@ import (
 	reformapkg "github.com/welingtonfr/fiscal_lib/engine/pkg/reforma"
 	simplespkg "github.com/welingtonfr/fiscal_lib/engine/pkg/simples"
 	stpkg      "github.com/welingtonfr/fiscal_lib/engine/pkg/st"
+	"github.com/welingtonfr/fiscal_lib/engine/pkg/validacao"
 )
 
-const versao = "0.1.0"
+const versao = "0.2.0"
 
 var (
 	calcOnce sync.Once
@@ -100,6 +101,19 @@ func FiscalCalcularNota(jsonNota *C.char) *C.char {
 		return jsonErr(9001, "entrada inválida: "+err.Error())
 	}
 	return jsonOK(getCalc().CalcularNota(nota))
+}
+
+//export FiscalValidarNota
+func FiscalValidarNota(jsonNota *C.char) *C.char {
+	var nota validacao.Nota
+	if err := json.Unmarshal([]byte(C.GoString(jsonNota)), &nota); err != nil {
+		return jsonErr(9001, "entrada inválida: "+err.Error())
+	}
+	rejeicoes, err := validacao.Validar(nota)
+	if err != nil {
+		return jsonErr(9001, "entrada inválida: "+err.Error())
+	}
+	return jsonOK(rejeicoes)
 }
 
 func main() {}
