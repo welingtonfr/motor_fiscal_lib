@@ -42,7 +42,21 @@ type ResultadoDIFAL struct {
 	BaseDifal float64
 }
 
+// ResultadoTribSN é o grupo gTribSN (NT 2026.005 UB115a).
+type ResultadoTribSN struct {
+	TemIBSSN   bool // false: não gerar gIBSSN
+	AliqIBSSN  float64
+	ValorIBSSN float64
+	AliqCBSSN  float64
+	ValorCBSSN float64
+}
+
 type ResultadoReforma struct {
+	GrupoIBSCBS   bool             // false: não gerar gIBSCBS
+	TribSN        *ResultadoTribSN // nil: não gerar gTribSN
+	ValorRedBCIBS float64
+	ValorRedBCCBS float64
+
 	ValorBC     float64
 	AliqCBS     float64
 	ValorCBS    float64

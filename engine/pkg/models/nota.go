@@ -27,6 +27,10 @@ type Totais struct {
 	TotalCBS      float64
 	TotalIBS      float64
 	TotalNota     float64 // produtos + IPI + ST - desconto
+	TotalProdLiq  float64 // NT 2026.008 W01a
+	TemTribSN     bool    // NT 2026.005 W59h
+	TotalIBSSN    float64
+	TotalCBSSN    float64
 }
 
 type NotaResultado struct {

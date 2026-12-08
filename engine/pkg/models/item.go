@@ -52,6 +52,23 @@ type ItemCalculo struct {
 	AliqIBSMun float64 // IBS de competência do Município
 	AliqIS     float64 // Imposto Seletivo ad valorem (0 se não aplicável)
 
+	// NT 2026.005 (Simples Nacional); CRT 0 = regime regular
+	CRT            int
+	TpRegimeIBSCBS int
+	CSTIBSCBS      string
+	AliqIBSSN      float64
+	AliqCBSSN      float64
+
+	// NT 2025.002 v1.60 UB16a (bens de capital usados)
+	IndBemMovelUsado  int
+	ValorLiqAquisicao float64
+	AnoAquisicao      int
+	ValorRedBCIBS     float64
+	ValorRedBCCBS     float64
+
+	// NT 2026.008 I11b (preço sem tributos)
+	ValorUnitarioLiquido float64
+
 	// regime
 	Regime string // "simples_nacional" | "lucro_presumido" | "lucro_real"
 }
@@ -60,6 +77,7 @@ type ItemCalculo struct {
 
 type ItemResultado struct {
 	Item    ItemCalculo
+	ValorProdLiq float64 // NT 2026.008 I11c
 	ICMS    ResultadoICMS
 	ST      ResultadoST
 	PIS     ResultadoPIS

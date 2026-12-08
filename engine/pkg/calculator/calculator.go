@@ -4,6 +4,7 @@ import (
 	difalcalc  "github.com/welingtonfr/fiscal_lib/engine/pkg/difal"
 	ipipkg     "github.com/welingtonfr/fiscal_lib/engine/pkg/ipi"
 	icmspkg    "github.com/welingtonfr/fiscal_lib/engine/pkg/icms"
+	"github.com/welingtonfr/fiscal_lib/engine/pkg/internal/arred"
 	"github.com/welingtonfr/fiscal_lib/engine/pkg/models"
 	piscofins  "github.com/welingtonfr/fiscal_lib/engine/pkg/pis_cofins"
 	reformapkg "github.com/welingtonfr/fiscal_lib/engine/pkg/reforma"
@@ -81,7 +82,13 @@ func (c *Calc) CalcularItem(item models.ItemCalculo) models.ItemResultado {
 	}
 
 	// Reforma Tributária (IBS / CBS / IS)
-	res.Reforma = c.reforma.Calcular(item.ValorBC, item.AliqCBS, item.AliqIBSUF, item.AliqIBSMun, item.AliqIS)
+	res.Reforma = c.reforma.Calcular(reformapkg.Entrada{
+		BC: item.ValorBC, AliqCBS: item.AliqCBS, AliqIBSUF: item.AliqIBSUF, AliqIBSMun: item.AliqIBSMun, AliqIS: item.AliqIS,
+		IndBemMovelUsado: item.IndBemMovelUsado, ValorLiqAquisicao: item.ValorLiqAquisicao, AnoAquisicao: item.AnoAquisicao,
+		ValorRedBCIBS: item.ValorRedBCIBS, ValorRedBCCBS: item.ValorRedBCCBS,
+		CRT: item.CRT, TpRegimeIBSCBS: item.TpRegimeIBSCBS, CST: item.CSTIBSCBS, AliqIBSSN: item.AliqIBSSN, AliqCBSSN: item.AliqCBSSN,
+	})
+	res.ValorProdLiq = arred.Arred(item.ValorUnitarioLiquido * item.Quantidade)
 
 	return res
 }
@@ -105,8 +112,22 @@ func (c *Calc) CalcularNota(nota models.NotaCalculo) models.NotaResultado {
 		t.TotalDIFAL += ir.DIFAL.Difal
 		t.TotalCBS += ir.Reforma.ValorCBS
 		t.TotalIBS += ir.Reforma.ValorIBS
+		t.TotalProdLiq += ir.ValorProdLiq
+		if sn := ir.Reforma.TribSN; sn != nil {
+			t.TemTribSN = true
+			t.TotalIBSSN += sn.ValorIBSSN
+			t.TotalCBSSN += sn.ValorCBSSN
+		}
 	}
 	t.TotalNota = t.TotalProdutos - t.TotalDesconto + t.TotalICMSST + t.TotalIPI
+	// somas de float precisam fechar em centavos (rejeições W01a-20, W59i-10)
+	for _, v := range []*float64{
+		&t.TotalProdutos, &t.TotalDesconto, &t.TotalBC, &t.TotalICMS, &t.TotalCredito, &t.TotalBCST, &t.TotalICMSST,
+		&t.TotalPIS, &t.TotalCOFINS, &t.TotalIPI, &t.TotalDIFAL, &t.TotalCBS, &t.TotalIBS, &t.TotalNota,
+		&t.TotalProdLiq, &t.TotalIBSSN, &t.TotalCBSSN,
+	} {
+		*v = arred.Arred(*v)
+	}
 	res.Totais = t
 	return res
 }
