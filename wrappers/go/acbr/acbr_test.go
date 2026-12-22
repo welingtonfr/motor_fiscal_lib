@@ -41,3 +41,12 @@ func TestLibReal(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestTextoAnsi(t *testing.T) {
+	if got := texto([]byte{'S', 'e', 's', 's', 0xE3, 'o'}); got != "Sessão" {
+		t.Errorf("ANSI: %q", got)
+	}
+	if got := texto([]byte("Sessão")); got != "Sessão" {
+		t.Errorf("UTF-8: %q", got)
+	}
+}

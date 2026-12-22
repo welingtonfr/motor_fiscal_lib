@@ -2,6 +2,7 @@ import 'dart:ffi';
 import 'package:ffi/ffi.dart';
 
 import 'acbr_nfe_models.dart';
+import 'ffi_utils.dart';
 
 const _bufSize = 128 * 1024;
 
@@ -52,7 +53,7 @@ class AcbrNFe {
     final sz = calloc<Int32>()..value = size;
     try {
       final ret = fn(buf, sz);
-      return (ret, buf.toDartString(), sz.value);
+      return (ret, decodeNativeBuffer(buf, size + 1), sz.value);
     } finally {
       calloc.free(buf);
       calloc.free(sz);

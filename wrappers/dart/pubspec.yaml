@@ -1,6 +1,6 @@
 name: fiscal_lib
 description: Motor fiscal (Go) e wrapper ACBrLib via FFI. Embute libfiscal; a ACBrLib é fornecida pelo app.
-version: 0.2.0
+version: 0.2.1
 publish_to: none
 
 environment:
@@ -14,6 +14,7 @@ dependencies:
 
 dev_dependencies:
   flutter_lints: ^3.0.0
+  test: ^1.25.0
 
 flutter:
   plugin:

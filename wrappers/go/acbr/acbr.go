@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/ebitengine/purego"
 )
@@ -81,7 +82,7 @@ func raw(fn func(*byte, *int32) int32, size int32) (int32, string, int32) {
 	sz := size
 	ret := fn(&buf[0], &sz)
 	s, _, _ := bytes.Cut(buf, []byte{0})
-	return ret, string(s), sz
+	return ret, texto(s), sz
 }
 
 func (c *Client) ultimoRetorno(size int32) string {
@@ -228,4 +229,16 @@ func (c *Client) Inutilizar(cnpj, justificativa string, ano, modelo, serie, numI
 		return c.fInutilizar(c.h, cnpj, justificativa,
 			int32(ano), int32(modelo), int32(serie), int32(numIni), int32(numFin), b, z)
 	})
+}
+
+// texto decodifica UTF-8 e, se inválido, Latin-1: a lib devolve erros em ANSI mesmo com CodificacaoResposta=UTF-8.
+func texto(b []byte) string {
+	if utf8.Valid(b) {
+		return string(b)
+	}
+	r := make([]rune, len(b))
+	for i, c := range b {
+		r[i] = rune(c)
+	}
+	return string(r)
 }

@@ -68,10 +68,15 @@ public final class AcbrNFe implements AutoCloseable {
         return h;
     }
 
-    private static String texto(byte[] buf) {
+    static String texto(byte[] buf) {
         int n = 0;
         while (n < buf.length && buf[n] != 0) n++;
-        return new String(buf, 0, n, StandardCharsets.UTF_8);
+        // a lib devolve erros em ANSI mesmo com CodificacaoResposta=UTF-8: UTF-8 e, se inválido, Windows-1252
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(buf, 0, n)).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return new String(buf, 0, n, java.nio.charset.Charset.forName("windows-1252"));
+        }
     }
 
     private String ultimoRetorno(int size) {
