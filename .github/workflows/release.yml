@@ -35,7 +35,7 @@ jobs:
       # Dart: pacote montado com os binários vai para o repo privado de distribuição
       - uses: actions/checkout@v4
         with:
-          repository: ${{ github.repository_owner }}/fiscal_lib_dart
+          repository: ${{ github.repository_owner }}/motor_fiscal_lib_dart
           token: ${{ secrets.DIST_REPO_TOKEN }}
           path: dist-dart
 
