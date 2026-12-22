@@ -2,7 +2,7 @@ name: release
 
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
       # Java: projeto Gradle com as nativas (convenção JNA) vai para o repo privado de distribuição
       - uses: actions/checkout@v4
         with:
-          repository: ${{ github.repository_owner }}/fiscal_lib_java
+          repository: ${{ github.repository_owner }}/motor_fiscal_lib_java
           token: ${{ secrets.DIST_REPO_TOKEN }}
           path: dist-java
 
